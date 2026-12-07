@@ -245,7 +245,8 @@ export function GoogleTrackingMap() {
           travelMode: google.maps.TravelMode.WALKING,
         });
 
-        if (result.status === google.maps.DirectionsStatus.OK) {
+        // route() rejects on any non-OK status, so a resolved result with routes is OK.
+        if (result.routes.length > 0) {
           const route = result.routes[0];
           const path = google.maps.geometry.encoding.decodePath(
             route.overview_polyline,
