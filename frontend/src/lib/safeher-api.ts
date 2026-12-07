@@ -138,7 +138,22 @@ export type TimeOfDay = "day" | "night";
 
 export type MLFactors = Record<string, number>;
 
-export type RiskFactorsDetail = Record<string, { score: number; reason?: string }>;
+/** Per-factor score contributions, as returned by `MLEngine._factor_breakdown`. */
+export type RiskFactorsDetail = {
+  night_factor: number;
+  area_factor: number;
+  movement_factor: number;
+  deviation_factor: number;
+  unsafe_zone_factor: number;
+  sos_override: number;
+  max_possible: {
+    night: number;
+    area: number;
+    movement: number;
+    deviation: number;
+    unsafe: number;
+  };
+};
 
 export type RiskAnalysisResponse = {
   safety_score: number;
