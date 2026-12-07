@@ -105,6 +105,8 @@ export function VoiceSOSIndicator() {
 
       {/* Floating pill */}
       <div
+        role="complementary"
+        aria-label="Voice SOS controls"
         className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3"
         style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
       >
