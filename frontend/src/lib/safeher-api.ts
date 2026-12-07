@@ -3,6 +3,11 @@ export type AuthUser = {
   username: string;
   email?: string;
   phone?: string;
+  first_name?: string;
+  last_name?: string;
+  is_verified?: boolean;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type AuthTokens = { access: string; refresh?: string };
@@ -10,7 +15,19 @@ export type AuthTokens = { access: string; refresh?: string };
 export type AuthResponse = { user: AuthUser; tokens: AuthTokens };
 
 export type LoginRequest = { username?: string; phone?: string; password: string };
-export type RegisterRequest = { username: string; phone?: string; password: string };
+export type RegisterRequest = {
+  username: string;
+  password: string;
+  password_confirm: string;
+  email?: string;
+  phone?: string;
+  first_name?: string;
+  last_name?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  emergency_contact_email?: string;
+  emergency_contact_relationship?: string;
+};
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "" : "https://safeher-ai-xzqa.onrender.com");
 
@@ -195,13 +212,13 @@ export type EmergencyContact = {
 
 export type ProfileUpdateRequest = { email?: string; first_name?: string; last_name?: string; phone?: string };
 
-export async function getProfile(): Promise<Record<string, any>> {
+export async function getProfile(): Promise<AuthUser> {
   const res = await apiFetch(`/api/profile/`, { method: "GET" });
   if (!res.ok) throw new Error("getProfile failed");
   return res.json();
 }
 
-export async function updateProfile(payload: ProfileUpdateRequest): Promise<Record<string, any>> {
+export async function updateProfile(payload: ProfileUpdateRequest): Promise<AuthUser> {
   const res = await apiFetch(`/api/profile/`, {
     method: "PUT",
     body: JSON.stringify(payload),
