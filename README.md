@@ -9,6 +9,28 @@
   <img src="https://img.shields.io/badge/Django-5.x-green?style=flat-square" />
 </div>
 
+> **Live app:** https://safeher-ai-five.vercel.app
+
+## Origin and credits
+
+This repository is an independent copy of [atharva-404/safeher-ai](https://github.com/atharva-404/safeher-ai), published under its [MIT License](LICENSE). The full Git history, with the original commits and authorship, is preserved.
+
+- **Original author and maintainer:** Atharva Sonar ([@atharva-404](https://github.com/atharva-404)), who wrote the commits in this history.
+- **Collaborator:** Yash Shelke ([@yashhshelke](https://github.com/yashhshelke)).
+
+## Screenshots
+
+Public pages of the live app. The signed-in dashboard is not shown because it needs an account.
+
+| Landing | Sign in |
+|---|---|
+| ![SafeHer AI landing page](docs/screenshots/landing-desktop.png) | ![SafeHer AI sign-in page](docs/screenshots/login-desktop.png) |
+
+| Register | Landing (mobile) |
+|---|---|
+| ![SafeHer AI register page](docs/screenshots/register-desktop.png) | ![SafeHer AI landing page on mobile](docs/screenshots/landing-mobile.png) |
+
+The "Safety score / Risk level / Tracking" card on the landing page is a static preview, not live data.
 ---
 
 ## Table of Contents
@@ -165,8 +187,6 @@ safeher-ai/
 |   |-- SETUP.md                  # Setup notes
 |   `-- CHANGES_SUMMARY.md        # Change history summary
 |
-|-- data/                         # Project data assets
-|-- projects/                     # Project support material
 |-- render.yaml                   # Render deployment config
 |-- Procfile                      # Process declaration
 |-- requirements.txt              # Root deployment dependency entry
@@ -276,6 +296,20 @@ DEFAULT_FROM_EMAIL=no-reply@safeher.local
 GOOGLE_MAPS_API_KEY=your-google-maps-api-key
 ```
 
+### Environment Variable Reference
+
+All values are secrets or deployment-specific. Never commit them.
+
+| Variable | Where | Required | Purpose |
+|---|---|---|---|
+| `DJANGO_SECRET_KEY` | backend | Yes in production | Django signing key. The code falls back to an unsafe development key if unset. |
+| `DJANGO_DEBUG` | backend | No | `1` (default) enables debug mode; `0` for production. |
+| `DATABASE_URL` | backend | No | PostgreSQL connection URL. SQLite is used when unset. |
+| `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | backend | No | SMTP settings for alert emails. Console output is used without SMTP credentials. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | backend | No | Optional Resend email delivery, read in `backend/alerts/services.py`. |
+| `GOOGLE_MAPS_API_KEY` | backend | No | Geocoding and nearby safe places. Falls back to configured safe zones. |
+| `VITE_API_BASE_URL` | frontend | For separate deployments | Base URL of the backend API. |
+| `VITE_GOOGLE_MAPS_API_KEY` | frontend | No | Browser-side Google Maps key. |
 ### Frontend Environment Variables
 
 The Vite dev server proxies `/api` to `http://127.0.0.1:8000`, so local frontend calls can use relative API paths.
