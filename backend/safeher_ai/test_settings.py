@@ -12,7 +12,8 @@ from pathlib import Path
 from django.test import SimpleTestCase
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-GOOD_KEY = "k" * 50
+GOOD_KEY = "q7Zr-Lm2xV9aTbN4cYdE8fGhJkPsWu3oRiXvB6nHtM1yAzCe5"
+PROD = {"DJANGO_DEBUG": "0", "DJANGO_ALLOWED_HOSTS": "api.example.com", "CORS_ALLOWED_ORIGINS": "https://app.example.com"}
 
 PROBE = (
     "import json, django.conf as c;"
@@ -59,12 +60,22 @@ class SecretKeyTests(SimpleTestCase):
         )
         self.assertNotEqual(code, 0)
 
+    def test_production_rejects_repetitive_key(self):
+        code, _, _ = load_settings(**{**PROD, "DJANGO_SECRET_KEY": "x" * 60})
+        self.assertNotEqual(code, 0)
+
+    def test_production_rejects_django_insecure_prefix(self):
+        code, _, _ = load_settings(
+            **{**PROD, "DJANGO_SECRET_KEY": "django-insecure-" + GOOD_KEY}
+        )
+        self.assertNotEqual(code, 0)
+
     def test_production_rejects_short_key(self):
         code, _, _ = load_settings(DJANGO_DEBUG="0", DJANGO_SECRET_KEY="short")
         self.assertNotEqual(code, 0)
 
     def test_production_accepts_strong_key(self):
-        code, data, _ = load_settings(DJANGO_DEBUG="0", DJANGO_SECRET_KEY=GOOD_KEY)
+        code, data, _ = load_settings(**{**PROD, "DJANGO_SECRET_KEY": GOOD_KEY})
         self.assertEqual(code, 0)
         self.assertEqual(data["key"], GOOD_KEY)
 
@@ -77,12 +88,24 @@ class HostsAndCorsTests(SimpleTestCase):
         self.assertIn("http://localhost:8080", data["cors"])
         self.assertFalse(data["allow_all"])
 
-    def test_production_has_no_implicit_hosts_or_origins(self):
-        _, data, _ = load_settings(DJANGO_DEBUG="0", DJANGO_SECRET_KEY=GOOD_KEY)
-        self.assertEqual(data["hosts"], [])
-        self.assertEqual(data["cors"], [])
+    def test_production_requires_hosts_and_origins(self):
+        for missing in ("DJANGO_ALLOWED_HOSTS", "CORS_ALLOWED_ORIGINS"):
+            env = {**PROD, "DJANGO_SECRET_KEY": GOOD_KEY}
+            del env[missing]
+            code, _, err = load_settings(**env)
+            self.assertNotEqual(code, 0, missing)
+            self.assertIn(missing, err)
+
+    def test_production_has_no_wildcard_or_local_defaults(self):
+        _, data, _ = load_settings(**{**PROD, "DJANGO_SECRET_KEY": GOOD_KEY})
+        self.assertEqual(data["hosts"], ["api.example.com"])
+        self.assertEqual(data["cors"], ["https://app.example.com"])
         self.assertFalse(data["allow_all"])
 
+    def test_debug_is_refused_on_render(self):
+        code, _, err = load_settings(DJANGO_DEBUG="1", RENDER="true")
+        self.assertNotEqual(code, 0)
+        self.assertIn("DJANGO_DEBUG", err)
     def test_production_reads_hosts_and_origins_from_environment(self):
         _, data, _ = load_settings(
             DJANGO_DEBUG="0",

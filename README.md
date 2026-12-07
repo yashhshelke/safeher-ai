@@ -305,9 +305,9 @@ All values are secrets or deployment-specific. Never commit them.
 
 | Variable | Where | Required | Purpose |
 |---|---|---|---|
-| `DJANGO_SECRET_KEY` | backend | Yes when `DJANGO_DEBUG=0` | Django signing key, at least 32 random characters. Startup fails in production if it is missing, too short, or the development placeholder. A development fallback is used only when `DJANGO_DEBUG=1`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"`. |
+| `DJANGO_SECRET_KEY` | backend | Yes when `DJANGO_DEBUG=0` | Django signing key. Startup fails in production if it is missing, the development placeholder, or fails basic sanity checks. See [Generating a secret key](#generating-a-secret-key). |
 | `DJANGO_DEBUG` | backend | No | `1` (default) enables debug mode; `0` for production. |
-| `DJANGO_ALLOWED_HOSTS` | backend | Yes in production | Comma-separated hostnames Django may serve. `RENDER_EXTERNAL_HOSTNAME` is added automatically on Render. Local hosts are allowed only when `DJANGO_DEBUG=1`. |
+| `DJANGO_ALLOWED_HOSTS` | backend | Yes in production, except on Render | Comma-separated hostnames Django may serve. On Render, `RENDER_EXTERNAL_HOSTNAME` is added automatically. Local hosts are allowed only when `DJANGO_DEBUG=1`. |
 | `CORS_ALLOWED_ORIGINS` | backend | Yes for a separately hosted frontend | Comma-separated frontend origins, for example `https://app.example.com`. Local Vite origins are allowed only when `DJANGO_DEBUG=1`. |
 | `DATABASE_URL` | backend | No | PostgreSQL connection URL. SQLite is used when unset. |
 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | backend | No | SMTP settings for alert emails. Console output is used without SMTP credentials. |
@@ -315,6 +315,19 @@ All values are secrets or deployment-specific. Never commit them.
 | `GOOGLE_MAPS_API_KEY` | backend | No | Geocoding and nearby safe places. Falls back to configured safe zones. |
 | `VITE_API_BASE_URL` | frontend | For separate deployments | Base URL of the backend API. |
 | `VITE_GOOGLE_MAPS_API_KEY` | frontend | No | Browser-side Google Maps key. |
+### Generating a secret key
+
+Generate the key with a cryptographically secure random generator and keep it only in your host's secret store (for example the Render dashboard). Never commit it.
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+Startup checks reject empty values, the development placeholder, `django-insecure-` keys, keys shorter than 32 characters and keys with very few distinct characters. These are sanity checks only. They cannot prove a key is random, so do not choose a key by hand, reuse one from another project, or treat its length as a measure of strength. Rotating the key invalidates existing sessions and signed tokens.
+
+### Production Safety Checks
+
+With `DJANGO_DEBUG=0` the backend refuses to start unless `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` (or Render's hostname) and `CORS_ALLOWED_ORIGINS` are set. It also refuses to start with `DJANGO_DEBUG=1` when `RENDER` is set. The deployed frontend origin is `https://safeher-ai-five.vercel.app`.
 ### Frontend Environment Variables
 
 The Vite dev server proxies `/api` to `http://127.0.0.1:8000`, so local frontend calls can use relative API paths.
