@@ -57,13 +57,11 @@ Run the checks that cover the files you changed, and say in the PR which ones yo
 - In the PR description, explain what changed and why, and list how you validated it. Include screenshots for UI changes.
 - Do not merge your own PR without the maintainer's approval.
 
-## Credits and attribution
-
-This repository is an independent copy of [atharva-404/safeher-ai](https://github.com/atharva-404/safeher-ai). The original commits, authorship and license are preserved. Keep them intact.
+## Co-authors and mentions
 
 - If someone else contributes to your change, credit them with a `Co-authored-by:` trailer in the commit message, using the name and email they use for their own commits.
-- In issues, PR descriptions and comments, refer to people in plain text or with a profile link. Avoid `@`-mentioning people who are not part of the discussion, because it sends them a notification.
-
+- Do not rewrite existing commits or edit the [LICENSE](LICENSE) file.
+- Avoid `@`-mentioning people in issues, PR descriptions, comments and commit messages unless they are part of the discussion, because it sends them a notification.
 ## Security
 
 Do not open a public issue for a vulnerability or post secrets in a PR. Contact the maintainer privately through the contact details on their GitHub profile.
