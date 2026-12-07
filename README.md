@@ -278,6 +278,9 @@ Create `backend/.env` for local overrides when needed.
 # Django
 DJANGO_SECRET_KEY=replace-this-with-a-secure-secret
 DJANGO_DEBUG=1
+# Production only (DJANGO_DEBUG=0):
+# DJANGO_ALLOWED_HOSTS=api.example.com
+# CORS_ALLOWED_ORIGINS=https://app.example.com
 
 # Database
 # Optional. If omitted, SQLite is used.
@@ -302,8 +305,10 @@ All values are secrets or deployment-specific. Never commit them.
 
 | Variable | Where | Required | Purpose |
 |---|---|---|---|
-| `DJANGO_SECRET_KEY` | backend | Yes in production | Django signing key. The code falls back to an unsafe development key if unset. |
+| `DJANGO_SECRET_KEY` | backend | Yes when `DJANGO_DEBUG=0` | Django signing key, at least 32 random characters. Startup fails in production if it is missing, too short, or the development placeholder. A development fallback is used only when `DJANGO_DEBUG=1`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"`. |
 | `DJANGO_DEBUG` | backend | No | `1` (default) enables debug mode; `0` for production. |
+| `DJANGO_ALLOWED_HOSTS` | backend | Yes in production | Comma-separated hostnames Django may serve. `RENDER_EXTERNAL_HOSTNAME` is added automatically on Render. Local hosts are allowed only when `DJANGO_DEBUG=1`. |
+| `CORS_ALLOWED_ORIGINS` | backend | Yes for a separately hosted frontend | Comma-separated frontend origins, for example `https://app.example.com`. Local Vite origins are allowed only when `DJANGO_DEBUG=1`. |
 | `DATABASE_URL` | backend | No | PostgreSQL connection URL. SQLite is used when unset. |
 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | backend | No | SMTP settings for alert emails. Console output is used without SMTP credentials. |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | backend | No | Optional Resend email delivery, read in `backend/alerts/services.py`. |
@@ -669,7 +674,6 @@ npm run build
 ## Production Notes
 
 - The backend uses SQLite by default and switches to PostgreSQL when `DATABASE_URL` is set.
-- `ALLOWED_HOSTS` and CORS settings are permissive for development convenience and should be tightened before production release.
 - The email backend defaults to console output unless SMTP credentials are provided.
 - Google Maps features gracefully fall back to configured safe zones when API credentials are unavailable.
 - The original tracking endpoints are still present because the frontend depends on them.

@@ -9,6 +9,12 @@ services:
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: PYTHONIOENCODING
