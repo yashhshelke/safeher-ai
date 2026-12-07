@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from datetime import timedelta
 
@@ -14,9 +15,42 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-secret-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["*"]
+
+
+def _env_list(name):
+    """Return a comma-separated environment variable as a list of non-empty strings."""
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# -- Secret key ----------------------------------------------------------------
+# Development convenience only. It is never used when DJANGO_DEBUG=0.
+_DEV_SECRET_KEY = "unsafe-development-secret-key"
+_MIN_SECRET_KEY_LENGTH = 32
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if DEBUG:
+    SECRET_KEY = SECRET_KEY or _DEV_SECRET_KEY
+elif not SECRET_KEY or SECRET_KEY == _DEV_SECRET_KEY or len(SECRET_KEY) < _MIN_SECRET_KEY_LENGTH:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be set to a unique random value of at least "
+        f"{_MIN_SECRET_KEY_LENGTH} characters when DJANGO_DEBUG=0."
+    )
+
+# -- Hosts and CORS ------------------------------------------------------------
+# Production: set DJANGO_ALLOWED_HOSTS and CORS_ALLOWED_ORIGINS (comma-separated).
+# Render exposes the service hostname as RENDER_EXTERNAL_HOSTNAME.
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS")
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS")
+if DEBUG:
+    ALLOWED_HOSTS += ["localhost", "127.0.0.1", "[::1]"]
+    CORS_ALLOWED_ORIGINS += [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -108,7 +142,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
-CORS_ALLOW_ALL_ORIGINS = True
 
 # -- REST Framework ------------------------------------------------------------
 REST_FRAMEWORK = {
