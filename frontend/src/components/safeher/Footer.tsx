@@ -16,7 +16,7 @@ export const Footer = () => (
         </button>
       </div>
     </div>
-    <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground/40">
+    <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground/70">
       <Logo />
       <div>© 2026 SafeHer AI · Built with care</div>
       <div className="flex gap-5">

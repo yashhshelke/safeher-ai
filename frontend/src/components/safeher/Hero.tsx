@@ -70,10 +70,10 @@ export const Hero = () => (
 
 const StatPill = ({ label, value, suffix, tone }: { label: string; value: string; suffix?: string; tone: 'good' | 'active' }) => (
   <div className="rounded-2xl bg-bg-deep/40 border border-soft-highlight/10 p-4">
-    <div className="text-[11px] uppercase tracking-wider text-foreground/50">{label}</div>
+    <div className="text-[11px] uppercase tracking-wider text-foreground/75">{label}</div>
     <div className="mt-2 flex items-baseline gap-1">
       <span className="font-display text-2xl md:text-3xl font-semibold text-neutral-light">{value}</span>
-      {suffix && <span className="text-xs text-foreground/40">{suffix}</span>}
+      {suffix && <span className="text-xs text-foreground/70">{suffix}</span>}
       {tone === 'active' && <span className="ml-auto h-2 w-2 rounded-full bg-soft-highlight animate-pulse" />}
     </div>
   </div>

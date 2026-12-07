@@ -84,7 +84,7 @@ export function VoiceSOSIndicator() {
     ? "hsl(140 13% 73%)"
     : isError
     ? "hsl(38 90% 65%)"
-    : "hsl(150 19% 40%)";
+    : "hsl(140 13% 62%)";
 
   const statusLabel = isDetected
     ? "SOS Triggered!"
@@ -183,7 +183,7 @@ export function VoiceSOSIndicator() {
 
             {/* Keywords */}
             <div className="mb-4">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-[hsl(140_13%_50%)] mb-2">
+              <div className="text-[10px] uppercase tracking-[0.2em] text-[hsl(140_13%_65%)] mb-2">
                 Trigger keywords
               </div>
               <div className="flex flex-wrap gap-2">
@@ -225,7 +225,7 @@ export function VoiceSOSIndicator() {
               {isListening ? "Stop Listening" : "Start Listening"}
             </button>
 
-            <p className="mt-3 text-[10px] leading-relaxed text-center text-[hsl(140_13%_40%)]">
+            <p className="mt-3 text-[10px] leading-relaxed text-center text-[hsl(140_13%_62%)]">
               Speak <strong className="text-[hsl(140_13%_55%)]">"HELP"</strong>,{" "}
               <strong className="text-[hsl(140_13%_55%)]">"SAVE ME"</strong>, or{" "}
               <strong className="text-[hsl(140_13%_55%)]">"EMERGENCY"</strong> to instantly trigger SOS.
