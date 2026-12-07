@@ -625,7 +625,7 @@ Run backend commands from `backend/`.
 
 ## Contributing
 
-Contributions are welcome. Please keep changes focused and update documentation when API behavior, routing, configuration, or architecture changes.
+Contributions are welcome. Please keep changes focused and update documentation when API behavior, routing, configuration, or architecture changes. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and the PR workflow.
 
 ### Development Workflow
 
