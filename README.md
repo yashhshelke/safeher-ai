@@ -711,5 +711,5 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 <div align="center">
   <p><strong>Built as a personal full-stack AI project</strong></p>
-  <p>Copyright 2026 SafeHer AI. All rights reserved.</p>
+  <p>Copyright 2026 SafeHer AI. Released under the <a href="LICENSE">MIT License</a>.</p>
 </div>
