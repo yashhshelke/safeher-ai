@@ -35,7 +35,7 @@ const Index = () => {
               <h2 className="mt-3 max-w-2xl font-display text-3xl font-bold tracking-tight md:text-5xl">
                 A focused safety platform instead of a static brochure site.
               </h2>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-foreground/65 md:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-foreground/90 md:text-base">
                 The frontend now has separate landing, login, register, and dashboard routes. Once signed in, you get the tracking dashboard with a live map, risk score, and SOS control.
               </p>
             </div>
@@ -68,7 +68,7 @@ function FeatureCard({ icon, title, description }: { icon: React.ReactNode; titl
   return (
     <div className="glass rounded-[2rem] p-6">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-soft-highlight/15 text-soft-highlight">{icon}</div>
-      <h3 className="mt-5 font-display text-2xl font-semibold text-neutral-light">{title}</h3>
+      <h2 className="mt-5 font-display text-2xl font-semibold text-neutral-light">{title}</h2>
       <p className="mt-3 text-sm leading-relaxed text-foreground/60">{description}</p>
     </div>
   );

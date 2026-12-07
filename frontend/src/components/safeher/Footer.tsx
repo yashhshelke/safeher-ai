@@ -8,7 +8,7 @@ export const Footer = () => (
         <h3 className="font-display text-3xl md:text-5xl font-bold tracking-tight max-w-2xl mx-auto">
           Safety isn't a feature. <span className="text-gradient">It's a right.</span>
         </h3>
-        <p className="mt-4 text-foreground/60 max-w-md mx-auto text-sm">
+        <p className="mt-4 text-foreground/75 max-w-md mx-auto text-sm">
           Join thousands of women who walk with confidence, powered by SafeHer AI.
         </p>
         <button className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-soft-highlight to-green-accent px-7 py-3.5 text-bg-deep font-semibold shadow-[0_0_40px_-5px_hsl(var(--soft-highlight)/0.5)] hover:shadow-[0_0_60px_-5px_hsl(var(--soft-highlight)/0.9)] transition">
@@ -16,7 +16,7 @@ export const Footer = () => (
         </button>
       </div>
     </div>
-    <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground/40">
+    <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-foreground/70">
       <Logo />
       <div>© 2026 SafeHer AI · Built with care</div>
       <div className="flex gap-5">
