@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from safeher_ai.throttling import LoginIPThrottle, LoginUsernameThrottle, RefreshIPThrottle, RegisterIPThrottle
 
 from .models import EmergencyContact
 from .serializers import (
@@ -19,6 +22,7 @@ from .serializers import (
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([RegisterIPThrottle])
 def register(request):
     """POST /api/register/ - Create a new user account."""
     serializer = RegisterSerializer(data=request.data)
@@ -42,6 +46,7 @@ def register(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([LoginIPThrottle, LoginUsernameThrottle])
 def login(request):
     """POST /api/login/ - Authenticate and receive JWT tokens."""
     serializer = LoginSerializer(data=request.data)
@@ -132,3 +137,9 @@ def emergency_contact_detail(request, pk):
         serializer.save()
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ThrottledTokenRefreshView(TokenRefreshView):
+    """simplejwt's refresh endpoint with a per-address rate limit."""
+
+    throttle_classes = [RefreshIPThrottle]

@@ -306,6 +306,9 @@ All values are secrets or deployment-specific. Never commit them.
 | `DJANGO_SECURE_HSTS_SECONDS` | backend | No | HSTS max-age when `DJANGO_DEBUG=0`. Default `3600`. Raise it (for example `31536000`) once HTTPS works everywhere, because browsers cache it. |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_SECURE_HSTS_PRELOAD` | backend | No | Set to `1` only if you own the whole domain. Default `0`. |
 | `DJANGO_BEHIND_PROXY` | backend | No | Set to `1` when a trusted reverse proxy terminates TLS and sets `X-Forwarded-Proto`. Render is detected automatically. |
+| `DJANGO_NUM_PROXIES` | backend | No | Trusted reverse proxies in front of the app, used to find the real client address for rate limits. Default `1` on Render or with `DJANGO_BEHIND_PROXY=1`, otherwise `0`. |
+| `THROTTLE_LOGIN_IP`, `THROTTLE_LOGIN_USER`, `THROTTLE_REGISTER_IP`, `THROTTLE_REFRESH_IP`, `THROTTLE_EXPENSIVE`, `THROTTLE_MAPS`, `THROTTLE_SOS` | backend | No | Rate limits such as `20/min`. Defaults: login 20/min per address and 8/min per username, registration 10/hour, refresh 60/min, risk and agent calls 240/min per user, Maps lookups 60/min per user, SOS 120/hour per user as an abuse ceiling. |
+| `SAFEHER_SOS_DEDUP_SECONDS` | backend | No | A repeat SOS inside this window (default `60`) reuses the active alert and does not notify contacts again. |
 | `DATABASE_URL` | backend | No | PostgreSQL connection URL. SQLite is used when unset. |
 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | backend | No | SMTP settings for alert emails. Console output is used without SMTP credentials. |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | backend | No | Optional Resend email delivery, read in `backend/alerts/services.py`. |

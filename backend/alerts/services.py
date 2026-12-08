@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from django.conf import settings
+from django.db import transaction
 from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
 
@@ -191,6 +192,65 @@ def _dispatch_alert(*, contact_name: str, contact_phone: str, message: str, loca
 
 def dispatch_sos(*, user, session_id: str, latitude: float, longitude: float,
                  risk_score: int = 0, message: str = "") -> dict:
+    """Create an SOS alert and notify contacts, or reuse a very recent active SOS.
+
+    Requests from the same user are serialised. If an active SOS was raised inside
+    ``SAFEHER_SOS_DEDUP_SECONDS`` it is returned (with its location refreshed) and nobody
+    is notified a second time, so repeated taps or voice triggers never spam contacts
+    and are never dropped.
+    """
+    if user is not None and getattr(user, "is_authenticated", False):
+        with transaction.atomic():
+            type(user).objects.select_for_update().get(pk=user.pk)
+            recent = _recent_active_sos(user)
+            if recent is not None:
+                return _deduplicated_response(recent, latitude, longitude)
+            return _dispatch_sos(
+                user=user, session_id=session_id, latitude=latitude, longitude=longitude,
+                risk_score=risk_score, message=message,
+            )
+    return _dispatch_sos(
+        user=user, session_id=session_id, latitude=latitude, longitude=longitude,
+        risk_score=risk_score, message=message,
+    )
+
+
+def _recent_active_sos(user):
+    from datetime import timedelta
+
+    from .models import EmergencyAlert
+
+    window = getattr(settings, "SAFEHER_SOS_DEDUP_SECONDS", 60)
+    if window <= 0:
+        return None
+    since = timezone.now() - timedelta(seconds=window)
+    return (
+        EmergencyAlert.objects.filter(user=user, alert_type="SOS", status="ACTIVE", created_at__gte=since)
+        .order_by("-created_at")
+        .first()
+    )
+
+
+def _deduplicated_response(alert, latitude: float, longitude: float) -> dict:
+    alert.latitude = latitude
+    alert.longitude = longitude
+    alert.save(update_fields=["latitude", "longitude"])
+    return {
+        "alert_id": alert.id,
+        "alert_type": "SOS",
+        "status": "ACTIVE",
+        "message": alert.message,
+        "contacts_notified": alert.contacts_notified,
+        "location": {"latitude": latitude, "longitude": longitude, "label": ""},
+        "static_map_url": "",
+        "created_at": alert.created_at.isoformat(),
+        "deduplicated": True,
+        "detail": "An SOS is already active. Your contacts were notified and the alert location was updated.",
+    }
+
+
+def _dispatch_sos(*, user, session_id: str, latitude: float, longitude: float,
+                  risk_score: int = 0, message: str = "") -> dict:
     """
     Create an SOS EmergencyAlert, notify all emergency contacts (simulated),
     and return a summary enriched with Google Maps location data.

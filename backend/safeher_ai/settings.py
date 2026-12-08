@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import sys
 from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from datetime import timedelta
@@ -216,6 +217,44 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
 }
+
+# -- Rate limiting and shared cache ---------------------------------------------
+# Throttle counters are stored in the default cache. In production that is a
+# database-backed cache shared by every worker (create it with `createcachetable`,
+# which start.sh does). Development and tests use per-process memory.
+TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
+SAFEHER_THROTTLING_ENABLED = not TESTING and os.getenv("SAFEHER_THROTTLING_ENABLED", "1") == "1"
+SAFEHER_THROTTLE_RATES = {
+    "login_ip": os.getenv("THROTTLE_LOGIN_IP", "20/min"),
+    "login_user": os.getenv("THROTTLE_LOGIN_USER", "8/min"),
+    "register_ip": os.getenv("THROTTLE_REGISTER_IP", "10/hour"),
+    "refresh_ip": os.getenv("THROTTLE_REFRESH_IP", "60/min"),
+    "expensive": os.getenv("THROTTLE_EXPENSIVE", "240/min"),
+    "maps": os.getenv("THROTTLE_MAPS", "60/min"),
+    # A ceiling against abuse only. Repeated SOS taps are de-duplicated, not throttled.
+    "sos": os.getenv("THROTTLE_SOS", "120/hour"),
+}
+# A second SOS from the same user inside this window reuses the active alert instead
+# of notifying contacts again. The alert's location is still updated.
+SAFEHER_SOS_DEDUP_SECONDS = int(os.getenv("SAFEHER_SOS_DEDUP_SECONDS", "60"))
+# Number of trusted reverse proxies in front of the app. DRF uses it to pick the real
+# client address from X-Forwarded-For, so a client cannot dodge limits by forging it.
+REST_FRAMEWORK["NUM_PROXIES"] = int(
+    os.getenv("DJANGO_NUM_PROXIES", "1" if (os.getenv("RENDER") or os.getenv("DJANGO_BEHIND_PROXY") == "1") else "0")
+)
+REST_FRAMEWORK["EXCEPTION_HANDLER"] = "safeher_ai.throttling.exception_handler"
+
+if TESTING or DEBUG:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "safeher_cache",
+            "OPTIONS": {"MAX_ENTRIES": 100000, "CULL_FREQUENCY": 10},
+        }
+    }
+
 
 # -- JWT -----------------------------------------------------------------------
 
