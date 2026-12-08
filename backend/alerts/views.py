@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework import status as http_status
 
@@ -32,7 +32,10 @@ def _parse_risk_score(payload, default: int) -> int:
     return score
 
 
+from safeher_ai.throttling import ExpensiveUserThrottle, SosUserThrottle
+
 @api_view(["POST"])
+@throttle_classes([SosUserThrottle])
 def sos_activate(request):
     """POST /api/sos/activate/ - Trigger an SOS alert."""
     try:
@@ -53,7 +56,9 @@ def sos_activate(request):
             risk_score=risk_score,
             message=message,
         )
-        return Response(result, status=http_status.HTTP_201_CREATED)
+        # A repeat inside the de-duplication window returns the active alert with 200.
+        created = not result.get("deduplicated")
+        return Response(result, status=http_status.HTTP_201_CREATED if created else http_status.HTTP_200_OK)
     except Exception as exc:
         import logging
         logger = logging.getLogger(__name__)
@@ -118,6 +123,7 @@ def alert_list(request):
 
 
 @api_view(["POST"])
+@throttle_classes([ExpensiveUserThrottle])
 def voice_detect(request):
     """
     POST /api/voice/detect/
@@ -154,6 +160,7 @@ def voice_detect(request):
         )
         result["sos_dispatched"] = True
         result["sos_alert_id"] = sos_result.get("alert_id")
+        result["sos_deduplicated"] = bool(sos_result.get("deduplicated"))
     else:
         result["sos_dispatched"] = False
 

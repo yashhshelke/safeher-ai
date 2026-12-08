@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -10,7 +10,10 @@ from .engine import evaluate_risk
 from .models import AgentAction
 
 
+from safeher_ai.throttling import ExpensiveUserThrottle
+
 @api_view(["POST"])
+@throttle_classes([ExpensiveUserThrottle])
 def agent_trigger(request):
     """
     POST /api/agent/trigger/

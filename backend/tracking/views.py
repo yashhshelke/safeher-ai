@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -24,6 +24,8 @@ def _location_from_payload(payload: dict) -> SafeHerLocation:
 
 
 # -- Legacy endpoints (unchanged - frontend depends on these) ------------------
+
+from safeher_ai.throttling import ExpensiveUserThrottle, MapsUserThrottle
 
 @api_view(["POST"])
 def start_tracking(request):
@@ -121,6 +123,7 @@ def location_history(request):
 
 
 @api_view(["GET"])
+@throttle_classes([MapsUserThrottle])
 def safe_zones(request):
     """GET /api/location/safezones/ - Return nearby safe locations via Google Places API."""
     lat = float(request.query_params.get("lat", DEFAULT_LOCATION.latitude))
@@ -139,6 +142,7 @@ def safe_zones(request):
 
 
 @api_view(["POST"])
+@throttle_classes([ExpensiveUserThrottle])
 def risk_analyze(request):
     """POST /api/risk/analyze/ - ML-enhanced risk analysis with Google Maps enrichment."""
     from .models import LocationLog, RiskAnalysis

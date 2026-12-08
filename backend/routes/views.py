@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
@@ -16,7 +16,10 @@ from tracking.google_maps import (
 )
 
 
+from safeher_ai.throttling import MapsUserThrottle
+
 @api_view(["POST"])
+@throttle_classes([MapsUserThrottle])
 def safest_route(request):
     """
     POST /api/routes/safest/
@@ -86,6 +89,7 @@ def safest_route(request):
 
 
 @api_view(["GET"])
+@throttle_classes([MapsUserThrottle])
 def nearby_safe_places(request):
     """
     GET /api/routes/nearby-safe-places/?lat=18.93&lng=72.83&radius=1500
@@ -109,6 +113,7 @@ def nearby_safe_places(request):
 
 
 @api_view(["GET"])
+@throttle_classes([MapsUserThrottle])
 def geocode_location(request):
     """
     GET /api/routes/geocode/?lat=18.93&lng=72.83
