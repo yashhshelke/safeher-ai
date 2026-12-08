@@ -87,6 +87,30 @@ else:
             "Required when DJANGO_DEBUG=0: " + ", ".join(_missing) + "."
         )
 
+# -- HTTPS ---------------------------------------------------------------------
+# Applies only in production. Render terminates TLS at its proxy and forwards the
+# original scheme in X-Forwarded-Proto, so that header is trusted there (or when
+# DJANGO_BEHIND_PROXY=1). Each setting can be overridden through the environment.
+if not DEBUG:
+    if os.getenv("RENDER") or os.getenv("DJANGO_BEHIND_PROXY") == "1":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.getenv("DJANGO_SECURE_SSL_REDIRECT", "1") == "1"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # One hour by default. Raise it (for example to 31536000) once HTTPS is confirmed
+    # to work everywhere, because browsers cache HSTS and it is hard to undo.
+    SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "0") == "1"
+    SECURE_HSTS_PRELOAD = os.getenv("DJANGO_SECURE_HSTS_PRELOAD", "0") == "1"
+    # Subdomain coverage and preloading are left off on purpose: the API runs on a
+    # platform-owned domain, so those decisions belong to the domain owner. Opt in with the
+    # two variables above, which also removes the matching entries below.
+    SILENCED_SYSTEM_CHECKS = []
+    if not SECURE_HSTS_INCLUDE_SUBDOMAINS:
+        SILENCED_SYSTEM_CHECKS.append("security.W005")
+    if not SECURE_HSTS_PRELOAD:
+        SILENCED_SYSTEM_CHECKS.append("security.W021")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
