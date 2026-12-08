@@ -126,7 +126,7 @@ const Chip = ({
 
 // ─── Factor insight card ──────────────────────────────────────────────────────
 
-const InsightCard = ({ label, value }: { label: string; value: string }) => {
+const InsightCard = ({ label, value }: { label: string; value: string | number }) => {
   const icon =
     label === "time_of_day"   ? "🌙" :
     label === "area_type"     ? "📍" :
@@ -487,7 +487,7 @@ export const Dashboard = () => {
           {hasFactors ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {factorEntries.map(([key, value]) =>
-                value ? <InsightCard key={key} label={key} value={value as string} /> : null
+                value ? <InsightCard key={key} label={key} value={value} /> : null
               )}
             </div>
           ) : (
