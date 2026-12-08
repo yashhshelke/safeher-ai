@@ -118,10 +118,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
-    # All endpoints are publicly accessible by default so the existing
-    # frontend keeps working without auth headers.
+    # Private by default. Public endpoints (register, login, token refresh,
+    # maps status) opt out explicitly with @permission_classes([AllowAny]).
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
+        "rest_framework.permissions.IsAuthenticated",
     ],
 }
 

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from .services import DEFAULT_LOCATION, SafeHerLocation, risk_from_context, snapshot_to_dict
-from .state import CURRENT_STATE
+from .state import get_state, set_state
 from .ml_engine import RiskMLEngine
 from . import google_maps as gmap
 
@@ -40,9 +40,7 @@ def start_tracking(request):
         sos_triggered=bool(payload.get("sosTriggered", False)),
     )
 
-    CURRENT_STATE.clear()
-    CURRENT_STATE.update(snapshot_to_dict(snapshot))
-    return Response(CURRENT_STATE)
+    return Response(set_state(request.user, snapshot_to_dict(snapshot)))
 
 
 @api_view(["POST"])
@@ -60,14 +58,12 @@ def location_update(request):
         sos_triggered=bool(payload.get("sosTriggered", False)),
     )
 
-    CURRENT_STATE.clear()
-    CURRENT_STATE.update(snapshot_to_dict(snapshot))
-    return Response(CURRENT_STATE)
+    return Response(set_state(request.user, snapshot_to_dict(snapshot)))
 
 
 @api_view(["GET"])
 def current_risk(request):
-    return Response(CURRENT_STATE)
+    return Response(get_state(request.user))
 
 
 # -- New endpoints -------------------------------------------------------------
@@ -81,7 +77,7 @@ def location_log(request):
     loc = payload.get("location") or {}
 
     log = LocationLog.objects.create(
-        user=request.user if request.user.is_authenticated else None,
+        user=request.user,
         session_id=payload.get("sessionId", "anonymous"),
         latitude=float(loc.get("latitude", DEFAULT_LOCATION.latitude)),
         longitude=float(loc.get("longitude", DEFAULT_LOCATION.longitude)),
@@ -113,8 +109,7 @@ def location_history(request):
     limit = min(limit, getattr(settings, "SAFEHER_MAX_LOCATION_HISTORY", 500))
 
     qs = LocationLog.objects.all()
-    if request.user.is_authenticated:
-        qs = qs.filter(user=request.user)
+    qs = qs.filter(user=request.user)
 
     logs = list(
         qs[:limit].values(
@@ -189,7 +184,7 @@ def risk_analyze(request):
 
     # - Persist -----------------------------------------------------
     analysis = RiskAnalysis.objects.create(
-        user=request.user if request.user.is_authenticated else None,
+        user=request.user,
         session_id=payload.get("sessionId", "anonymous"),
         risk_score=result["risk_score"],
         safety_score=result["safety_score"],
@@ -228,7 +223,7 @@ def risk_analyze(request):
             from agents.models import AgentAction
             for action in actions:
                 db_action = AgentAction.objects.create(
-                    user=request.user if request.user.is_authenticated else None,
+                    user=request.user,
                     session_id=payload.get("sessionId", "anonymous"),
                     action_type=action.action_type,
                     status="EXECUTED",
@@ -273,8 +268,7 @@ def risk_history(request):
 
     limit = int(request.query_params.get("limit", 50))
     qs = RiskAnalysis.objects.all()
-    if request.user.is_authenticated:
-        qs = qs.filter(user=request.user)
+    qs = qs.filter(user=request.user)
 
     records = list(
         qs[:limit].values(
