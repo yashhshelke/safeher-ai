@@ -42,7 +42,7 @@ def agent_trigger(request):
     db_actions = []
     for action in actions:
         db_action = AgentAction.objects.create(
-            user=request.user if request.user.is_authenticated else None,
+            user=request.user,
             session_id=session_id,
             action_type=action.action_type,
             status="EXECUTED",
@@ -80,8 +80,7 @@ def agent_actions(request):
     """GET /api/agent/actions/ - List persisted agent action history."""
     limit = int(request.query_params.get("limit", 50))
     qs = AgentAction.objects.all()
-    if request.user.is_authenticated:
-        qs = qs.filter(user=request.user)
+    qs = qs.filter(user=request.user)
 
     records = list(
         qs[:limit].values(

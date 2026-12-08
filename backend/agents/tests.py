@@ -78,6 +78,10 @@ class AgenticEngineTests(SimpleTestCase):
 
 
 class AgentApiTests(NoExternalCallsMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_authenticate(User.objects.create_user("scout", password="S3cure-pass-phrase"))
+
     def test_trigger_persists_the_decided_actions(self):
         response = self.client.post(
             reverse("agent-trigger"),

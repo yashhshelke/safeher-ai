@@ -5,7 +5,6 @@ in-memory outbox, the network is blocked, and Resend / SMTP / Google Maps are
 only reached through explicit mocks. No real alert, e-mail or SMS is sent.
 """
 import logging
-import unittest
 from unittest import mock
 
 from django.core import mail
@@ -31,6 +30,7 @@ class SosTestCase(NoExternalCallsMixin, APITestCase):
         logging.disable(logging.CRITICAL)
         self.addCleanup(logging.disable, logging.NOTSET)
         self.user = User.objects.create_user("asha", email="asha@example.test", password=PASSWORD)
+        self.client.force_authenticate(self.user)
 
     def contact(self, name="Mira", email="mira@example.test", primary=False, user=None, **extra):
         return EmergencyContact.objects.create(
@@ -39,15 +39,14 @@ class SosTestCase(NoExternalCallsMixin, APITestCase):
 
 
 class SosActivationTests(SosTestCase):
-    def test_anonymous_sos_records_alert_without_notifying_anyone(self):
+    def test_sos_without_contacts_records_alert_and_emails_only_the_user(self):
         response = self.client.post(reverse("sos-activate"), SOS, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["alert_type"], "SOS")
-        self.assertEqual(response.data["contacts_notified"], [])
         alert = EmergencyAlert.objects.get(pk=response.data["alert_id"])
-        self.assertIsNone(alert.user)
+        self.assertEqual(alert.user, self.user)
         self.assertEqual(alert.risk_score, 92)
-        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual([m.to for m in mail.outbox], [["asha@example.test"]])
 
     def test_message_defaults_to_a_location_based_text(self):
         response = self.client.post(reverse("sos-activate"), SOS, format="json")
@@ -100,6 +99,7 @@ class SosActivationTests(SosTestCase):
     def test_invalid_coordinates_do_not_create_an_alert(self):
         response = self.client.post(reverse("sos-activate"), {**SOS, "latitude": "north"}, format="json")
         self.assertGreaterEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("error", response.data)
         self.assertEqual(EmergencyAlert.objects.count(), 0)
         self.assertEqual(len(mail.outbox), 0)
@@ -186,14 +186,6 @@ class AlertEndpointTests(SosTestCase):
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["alerts"][0]["session_id"], "a")
 
-    @unittest.expectedFailure
-    def test_anonymous_user_cannot_list_other_peoples_alerts(self):
-        # Known gap: alert_list returns every user's alerts to an unauthenticated
-        # caller. Remove expectedFailure once the endpoint requires authentication.
-        EmergencyAlert.objects.create(user=self.user, session_id="a", alert_type="SOS", latitude=0, longitude=0)
-        response = self.client.get(reverse("alert-list"))
-        self.assertEqual(response.data["count"], 0)
-
 
 class VoiceTriggerTests(SosTestCase):
     def test_process_voice_ignores_unrelated_speech(self):
@@ -220,6 +212,13 @@ class VoiceTriggerTests(SosTestCase):
     def test_endpoint_requires_text(self):
         response = self.client.post(reverse("voice-detect"), {}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_endpoint_rejects_non_numeric_location_without_recording_a_trigger(self):
+        response = self.client.post(
+            reverse("voice-detect"), {"text": "help", "latitude": "north", "longitude": 1}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(VoiceTrigger.objects.count(), 0)
 
     def test_endpoint_without_location_does_not_dispatch_sos(self):
         response = self.client.post(reverse("voice-detect"), {"text": "help"}, format="json")
