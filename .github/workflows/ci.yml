@@ -35,15 +35,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Lint and type errors already exist in the codebase. They are reported
-      # but do not block until they are fixed, then continue-on-error is removed.
-      - name: Lint (non-blocking until existing errors are fixed)
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
 
-      - name: Type check (non-blocking until existing errors are fixed)
+      - name: Type check
         run: npx tsc -p tsconfig.app.json --noEmit
-        continue-on-error: true
 
       - name: Unit tests
         run: npm test
@@ -91,7 +87,7 @@ jobs:
           export DJANGO_DEBUG=0
           export DJANGO_ALLOWED_HOSTS=api.example.test
           export CORS_ALLOWED_ORIGINS=https://app.example.test
-          python manage.py check --deploy --fail-level ERROR
+          python manage.py check --deploy --fail-level WARNING
 
       - name: Production settings reject a missing secret key
         run: |
