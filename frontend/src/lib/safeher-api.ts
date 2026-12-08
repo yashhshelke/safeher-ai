@@ -111,7 +111,15 @@ export async function registerUser(payload: RegisterRequest): Promise<AuthRespon
 }
 
 // Types used elsewhere — lightweight placeholders
-export type EmbeddedAgentAction = any;
+export type EmbeddedAgentAction = {
+  id?: number;
+  action_type: string;
+  reason: string;
+  priority: number;
+  payload?: Record<string, unknown>;
+  status?: string;
+  executed_at?: string;
+};
 export type NearbyPlace = {
   name: string;
   latitude: number;
@@ -155,7 +163,27 @@ export type RiskAnalysisResponse = {
   agent_actions?: EmbeddedAgentAction[];
 };
 
-export async function analyzeRisk(payload: any): Promise<RiskAnalysisResponse> {
+export type AnalyzeRiskRequest = {
+  demoNight: boolean;
+  demoIsolated: boolean;
+  location: SafeHerLocation;
+  source: "auto" | "manual" | "sos";
+  sosTriggered: boolean;
+  sessionId: string;
+  speedKmh: number;
+  routeDeviationKm: number;
+  unsafeZoneProximity: string;
+};
+export type TriggerAgentRequest = {
+  riskScore: number;
+  riskLevel: SafetyStatus;
+  latitude: number;
+  longitude: number;
+  sessionId: string;
+  sosTriggered: boolean;
+  factors?: MLFactors;
+};
+export async function analyzeRisk(payload: AnalyzeRiskRequest): Promise<RiskAnalysisResponse> {
   const res = await apiFetch(`/api/risk/analyze/`, {
     method: "POST",
     body: JSON.stringify(payload),
@@ -164,7 +192,7 @@ export async function analyzeRisk(payload: any): Promise<RiskAnalysisResponse> {
   return res.json();
 }
 
-export async function triggerAgent(payload: any): Promise<{ actions: EmbeddedAgentAction[] }> {
+export async function triggerAgent(payload: TriggerAgentRequest): Promise<{ actions: EmbeddedAgentAction[] }> {
   const res = await apiFetch(`/api/agent/trigger/`, {
     method: "POST",
     body: JSON.stringify(payload),
@@ -173,7 +201,7 @@ export async function triggerAgent(payload: any): Promise<{ actions: EmbeddedAge
   return res.json();
 }
 
-export async function activateSOS(payload: { latitude: number; longitude: number; sessionId?: string; riskScore?: number; message?: string }): Promise<any> {
+export async function activateSOS(payload: { latitude: number; longitude: number; sessionId?: string; riskScore?: number; message?: string }): Promise<Record<string, unknown>> {
   const res = await apiFetch(`/api/sos/activate/`, {
     method: "POST",
     body: JSON.stringify(payload),
