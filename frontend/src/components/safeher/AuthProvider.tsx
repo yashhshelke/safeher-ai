@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
+  SESSION_EXPIRED_EVENT,
+  SESSION_STORAGE_KEY,
+  TOKENS_UPDATED_EVENT,
   loginUser,
+  logoutUser,
   registerUser,
   type AuthResponse,
   type AuthTokens,
@@ -25,7 +30,7 @@ type AuthContextValue = {
   logout: () => void;
 };
 
-const STORAGE_KEY = "safeher-auth-session";
+const STORAGE_KEY = SESSION_STORAGE_KEY;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -68,6 +73,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setSession(readSession());
     setReady(true);
+    // The API client refreshes tokens and ends expired sessions outside React.
+    const syncTokens = () => setSession(readSession());
+    const handleExpired = () => {
+      setSession(null);
+      toast.error("Session expired", { id: "session-expired", description: "Please sign in again." });
+    };
+    window.addEventListener(TOKENS_UPDATED_EVENT, syncTokens);
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    return () => {
+      window.removeEventListener(TOKENS_UPDATED_EVENT, syncTokens);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    };
   }, []);
 
   const persistSession = (nextSession: AuthSession | null) => {
@@ -96,7 +113,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         tokens: session.tokens,
       });
     },
-    logout: () => persistSession(null),
+    logout: () => {
+      void logoutUser(session?.tokens?.refresh);
+      persistSession(null);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

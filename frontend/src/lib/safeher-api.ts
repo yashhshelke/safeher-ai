@@ -14,43 +14,113 @@ export type RegisterRequest = { username: string; phone?: string; password: stri
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "" : "https://safeher-ai-xzqa.onrender.com");
 
+/** localStorage key holding the signed-in session ({ user, tokens }). */
+export const SESSION_STORAGE_KEY = "safeher-auth-session";
+/** Fired when the stored tokens were replaced after a successful refresh. */
+export const TOKENS_UPDATED_EVENT = "safeher:tokens-updated";
+/** Fired when the session can no longer be refreshed and was cleared. */
+export const SESSION_EXPIRED_EVENT = "safeher:session-expired";
+
+/** Thrown when a request needs a signed-in user but the session has ended. */
+export class SessionExpiredError extends Error {
+  constructor() {
+    super("Your session has expired. Please sign in again.");
+    this.name = "SessionExpiredError";
+  }
+}
+
+type StoredSession = { user?: unknown; tokens?: AuthTokens };
+
+function readStoredSession(): StoredSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as StoredSession) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  try {
-    const sessionStr = localStorage.getItem("safeher-auth-session");
-    if (sessionStr) {
-      const session = JSON.parse(sessionStr);
-      const token = session?.tokens?.access;
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-    }
-  } catch (e) {
-    console.error("Failed to read auth token from localStorage", e);
+  const token = readStoredSession()?.tokens?.access;
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
   }
   return headers;
 }
 
-async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
-  let cleanBase = API_BASE_URL;
-  if (cleanBase.endsWith("/")) {
-    cleanBase = cleanBase.slice(0, -1);
+function buildUrl(path: string): string {
+  const base = API_BASE_URL.endsWith("/") ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** Paths where a 401 means "bad credentials", not "expired session". */
+const AUTH_PATHS = ["/api/login/", "/api/register/", "/api/token/refresh/"];
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function performRefresh(): Promise<boolean> {
+  const session = readStoredSession();
+  const refresh = session?.tokens?.refresh;
+  if (!session || !refresh) return false;
+  try {
+    const res = await fetch(buildUrl("/api/token/refresh/"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh }),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { access?: string; refresh?: string };
+    if (!data.access) return false;
+    // The backend rotates refresh tokens, so keep the new one when it is returned.
+    const next: StoredSession = { ...session, tokens: { access: data.access, refresh: data.refresh ?? refresh } };
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(TOKENS_UPDATED_EVENT));
+    return true;
+  } catch {
+    return false;
   }
-  let cleanPath = path;
-  if (!cleanPath.startsWith("/")) {
-    cleanPath = `/${cleanPath}`;
+}
+
+/** One refresh at a time, so parallel 401s do not reuse a rotated refresh token. */
+function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().finally(() => {
+      refreshInFlight = null;
+    });
   }
-  const url = `${cleanBase}${cleanPath}`;
-  const headers = {
-    ...getAuthHeaders(),
-    ...options.headers,
-  };
-  return fetch(url, {
-    ...options,
-    headers,
-  });
+  return refreshInFlight;
+}
+
+function endSession(): void {
+  window.localStorage.removeItem(SESSION_STORAGE_KEY);
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+/**
+ * fetch() against the SafeHer API with the signed-in user's bearer token.
+ * On a 401 for a signed-in user it refreshes the access token once and retries.
+ * If the session cannot be refreshed it is cleared and SessionExpiredError is thrown.
+ */
+export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  const send = () =>
+    fetch(buildUrl(path), {
+      ...options,
+      headers: { ...getAuthHeaders(), ...options.headers },
+    });
+  const response = await send();
+  const hadToken = Boolean(readStoredSession()?.tokens?.access);
+  if (response.status !== 401 || !hadToken || AUTH_PATHS.includes(path)) {
+    return response;
+  }
+  if (await refreshSession()) {
+    const retried = await send();
+    if (retried.status !== 401) return retried;
+  }
+  endSession();
+  throw new SessionExpiredError();
 }
 
 async function handleApiError(res: Response, defaultMsg: string): Promise<never> {
@@ -238,4 +308,18 @@ export async function deleteEmergencyContact(id: number): Promise<void> {
   const res = await apiFetch(`/api/contacts/${id}/`, { method: "DELETE" });
   if (!res.ok) throw new Error("deleteEmergencyContact failed");
   return;
+}
+
+/** Best effort: blacklist the refresh token on the server. Never throws. */
+export async function logoutUser(refresh?: string): Promise<void> {
+  if (!refresh) return;
+  try {
+    await fetch(buildUrl("/api/logout/"), {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ refresh }),
+    });
+  } catch {
+    // Offline or expired: the local session is cleared regardless.
+  }
 }

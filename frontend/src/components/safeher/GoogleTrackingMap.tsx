@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Shield, Radar, Navigation2, Locate, ShieldAlert, MapPin } from "lucide-react";
 import { ensureGoogleMapsLoaded, isGoogleMapsConfigured } from "@/lib/google-maps-loader";
 import { useSafeHer } from "./SafeHerProvider";
-import { API_BASE_URL, getAuthHeaders } from "@/lib/safeher-api";
+import { apiFetch } from "@/lib/safeher-api";
 
 // ─── Dark map style matching SafeHer's theme ──────────────────────────────
 const DARK_STYLE: google.maps.MapTypeStyle[] = [
@@ -398,9 +398,8 @@ export function GoogleTrackingMap() {
     // ── Priority 2: Backend API (when Places API key not set) ─────────────
     if (places.length === 0) {
       try {
-        const resp = await fetch(
-          `${API_BASE_URL}/api/routes/nearby-safe-places/?lat=${center.lat}&lng=${center.lng}&radius=3000`,
-          { headers: getAuthHeaders() },
+        const resp = await apiFetch(
+          `/api/routes/nearby-safe-places/?lat=${center.lat}&lng=${center.lng}&radius=3000`,
         );
         if (resp.ok) {
           const data = await resp.json();
