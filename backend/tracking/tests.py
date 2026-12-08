@@ -1,7 +1,7 @@
 """Risk engine and risk/location API tests. Google Maps is mocked."""
 from unittest import mock
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -161,6 +161,8 @@ class RiskEngineTests(SimpleTestCase):
 class RiskAnalyzeApiTests(NoExternalCallsMixin, APITestCase):
     def setUp(self):
         super().setUp()
+        self.user = User.objects.create_user("rider", password=PASSWORD)
+        self.client.force_authenticate(self.user)
         patcher = mock.patch("tracking.views.gmap")
         self.gmap = patcher.start()
         self.addCleanup(patcher.stop)
@@ -253,12 +255,16 @@ class HistoryAuthorizationTests(NoExternalCallsMixin, APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
-class LegacyTrackingEndpointTests(NoExternalCallsMixin, TestCase):
+class LegacyTrackingEndpointTests(NoExternalCallsMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_authenticate(User.objects.create_user("walker", password=PASSWORD))
+
     def test_start_tracking_and_current_risk(self):
         response = self.client.post(
             reverse("start-tracking"),
             {"demoNight": True, "demoIsolated": True},
-            content_type="application/json",
+            format="json",
         )
         self.assertEqual(response.status_code, 200)
         current = self.client.get(reverse("risk"))
