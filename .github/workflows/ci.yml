@@ -87,7 +87,7 @@ jobs:
           export DJANGO_DEBUG=0
           export DJANGO_ALLOWED_HOSTS=api.example.test
           export CORS_ALLOWED_ORIGINS=https://app.example.test
-          python manage.py check --deploy --fail-level ERROR
+          python manage.py check --deploy --fail-level WARNING
 
       - name: Production settings reject a missing secret key
         run: |
