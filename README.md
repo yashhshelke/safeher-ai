@@ -11,13 +11,6 @@
 
 > **Live app:** https://safeher-ai-five.vercel.app
 
-## Origin and credits
-
-This repository is an independent copy of [atharva-404/safeher-ai](https://github.com/atharva-404/safeher-ai), published under its [MIT License](LICENSE). The full Git history, with the original commits and authorship, is preserved.
-
-- **Original author and maintainer:** Atharva Sonar ([@atharva-404](https://github.com/atharva-404)), who wrote the commits in this history.
-- **Collaborator:** Yash Shelke ([@yashhshelke](https://github.com/yashhshelke)).
-
 ## Screenshots
 
 Public pages of the live app. The signed-in dashboard is not shown because it needs an account.
@@ -732,5 +725,5 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 <div align="center">
   <p><strong>Built as a personal full-stack AI project</strong></p>
-  <p>Copyright 2026 SafeHer AI. All rights reserved.</p>
+  <p>Copyright 2026 SafeHer AI. Released under the <a href="LICENSE">MIT License</a>.</p>
 </div>
