@@ -5,6 +5,13 @@ import { useSafeHer } from "./SafeHerProvider";
 import { API_BASE_URL, getAuthHeaders } from "@/lib/safeher-api";
 
 // ─── Dark map style matching SafeHer's theme ──────────────────────────────
+declare global {
+  interface Window {
+    /** Called from the nearby-place info window buttons. */
+    __safeher_route_to__?: (lat: number, lng: number, name: string) => void;
+  }
+}
+
 const DARK_STYLE: google.maps.MapTypeStyle[] = [
   { elementType: "geometry", stylers: [{ color: "#0d0d1a" }] },
   { elementType: "labels.text.stroke", stylers: [{ color: "#0d0d1a" }] },
@@ -482,7 +489,7 @@ export function GoogleTrackingMap() {
     });
 
     // Expose route callback for info window buttons
-    (window as any).__safeher_route_to__ = (lat: number, lng: number, name: string) => {
+    window.__safeher_route_to__ = (lat: number, lng: number, name: string) => {
       void routeToPlace(lat, lng, name);
       infoWindowRef.current?.close();
     };
