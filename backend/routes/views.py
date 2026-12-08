@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -129,6 +130,7 @@ def geocode_location(request):
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def maps_status(request):
     """
     GET /api/routes/maps-status/
