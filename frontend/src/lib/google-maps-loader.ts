@@ -1,3 +1,7 @@
+function isGoogleMapsLoaded(): boolean {
+  return typeof google !== "undefined" && Boolean(google.maps);
+}
+
 export function isGoogleMapsConfigured() {
   return Boolean(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
 }
@@ -11,24 +15,25 @@ export function ensureGoogleMapsLoaded(): Promise<void> {
   if (typeof window === "undefined") return Promise.reject(new Error("No window"));
 
   // Already loaded
-  if ((window as any).google && (window as any).google.maps) {
+  if (isGoogleMapsLoaded()) {
     return Promise.resolve();
   }
 
   // Reuse an in-flight load promise
   if (_loadPromise) return _loadPromise;
 
+  const callbackWindow = window as unknown as Record<string, unknown>;
   _loadPromise = new Promise<void>((resolve, reject) => {
     // Check once more after acquiring the promise slot
-    if ((window as any).google && (window as any).google.maps) {
+    if (isGoogleMapsLoaded()) {
       resolve();
       return;
     }
 
     // Use a unique callback name to avoid conflicts
     const callbackName = `__gmaps_cb_${Date.now()}`;
-    (window as any)[callbackName] = () => {
-      delete (window as any)[callbackName];
+    callbackWindow[callbackName] = () => {
+      delete callbackWindow[callbackName];
       resolve();
     };
 
@@ -36,7 +41,7 @@ export function ensureGoogleMapsLoaded(): Promise<void> {
     if (existing) {
       // Script tag exists — check if already loaded via polling
       const check = setInterval(() => {
-        if ((window as any).google && (window as any).google.maps) {
+        if (isGoogleMapsLoaded()) {
           clearInterval(check);
           resolve();
         }
@@ -89,8 +94,7 @@ export async function findNearbyPlaces(
 ): Promise<Array<{ name: string; latitude: number; longitude: number; place_type: string; address: string; distance_m?: number }> | null> {
   try {
     await ensureGoogleMapsLoaded();
-    const { google } = window as any;
-    if (!google?.maps?.places) return null;
+    if (!isGoogleMapsLoaded() || !google.maps.places) return null;
 
     const div = document.createElement("div");
     const map = new google.maps.Map(div, { center: { lat, lng }, zoom: 15 });
