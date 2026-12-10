@@ -48,7 +48,8 @@ def _get(url: str, params: dict) -> dict | None:
             return None
         return data
     except Exception as exc:  # noqa: BLE001
-        logger.warning("Google Maps request failed: %s", exc)
+        # Only the exception type: request errors include the URL, which carries the API key.
+        logger.warning("Google Maps request failed: %s", type(exc).__name__)
         return None
 
 

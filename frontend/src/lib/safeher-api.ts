@@ -374,9 +374,11 @@ export async function deleteEmergencyContact(id: number): Promise<void> {
 export async function logoutUser(refresh?: string): Promise<void> {
   if (!refresh) return;
   try {
+    // No Authorization header: the refresh token is the credential, and an expired
+    // access token in the header would make the server reject the request with 401.
     await fetch(buildUrl("/api/logout/"), {
       method: "POST",
-      headers: getAuthHeaders(),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh }),
     });
   } catch {

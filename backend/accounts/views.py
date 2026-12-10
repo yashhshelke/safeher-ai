@@ -4,6 +4,8 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -68,20 +70,26 @@ def login(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
+@throttle_classes([RefreshIPThrottle])
 def logout(request):
-    """POST /api/logout/ - Blacklist the refresh token."""
+    """POST /api/logout/ - Blacklist the supplied refresh token.
+
+    Possessing the refresh token is the credential, so this works after the access
+    token has expired. A signed-in caller may only revoke their own token.
+    """
+    refresh_token = request.data.get("refresh")
+    if not refresh_token:
+        return Response({"error": "refresh token is required."}, status=status.HTTP_400_BAD_REQUEST)
     try:
-        refresh_token = request.data.get("refresh")
-        if not refresh_token:
-            return Response(
-                {"error": "refresh token is required."}, status=status.HTTP_400_BAD_REQUEST
-            )
         token = RefreshToken(refresh_token)
-        token.blacklist()
-        return Response({"message": "Logged out successfully."})
-    except Exception as exc:
-        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    except TokenError:
+        return Response({"error": "Invalid or expired refresh token."}, status=status.HTTP_400_BAD_REQUEST)
+    owner_id = str(token.payload.get(api_settings.USER_ID_CLAIM, ""))
+    if request.user.is_authenticated and owner_id != str(request.user.pk):
+        return Response({"error": "Invalid or expired refresh token."}, status=status.HTTP_400_BAD_REQUEST)
+    token.blacklist()
+    return Response({"message": "Logged out successfully."})
 
 
 # -- Profile -------------------------------------------------------------------

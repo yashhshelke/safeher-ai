@@ -146,9 +146,10 @@ class TokenTests(AuthenticatedTestCase):
         response = self.client.post(reverse("auth-logout"), {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_logout_requires_authentication(self):
+    def test_logout_rejects_an_invalid_refresh_token_without_authentication(self):
+        # Logout is public: the refresh token is the credential (see safeher_ai/test_final_review.py).
         response = self.client.post(reverse("auth-logout"), {"refresh": "x"})
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_invalid_bearer_token_is_rejected(self):
         self.client.credentials(HTTP_AUTHORIZATION="Bearer not-a-real-token")

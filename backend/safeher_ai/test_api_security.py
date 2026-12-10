@@ -53,7 +53,6 @@ PRIVATE_ENDPOINTS = [
     ("delete", "contact-detail", [1]),
     ("put", "emergency-contact-detail", [1]),
     ("delete", "emergency-contact-detail", [1]),
-    ("post", "auth-logout", []),
 ]
 
 
@@ -94,6 +93,8 @@ class AnonymousAccessTests(SecurityTestCase):
                 self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_public_endpoints_remain_public(self):
+        # Logout is public by design: the refresh token itself is the credential.
+        self.assertEqual(self.anon.post(reverse("auth-logout"), {}, format="json").status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(self.anon.get(reverse("routes-maps-status")).status_code, status.HTTP_200_OK)
         register = self.anon.post(
             reverse("auth-register"),

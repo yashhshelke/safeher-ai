@@ -160,6 +160,8 @@ describe("logoutUser", () => {
     await logoutUser("old-refresh");
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/logout/");
     expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({ refresh: "old-refresh" });
+    // Works even when the access token has expired: no bearer header is sent.
+    expect(authHeaderOf(0)).toBeUndefined();
   });
 
   it("never throws when the request fails", async () => {
