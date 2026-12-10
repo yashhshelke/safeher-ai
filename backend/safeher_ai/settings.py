@@ -164,6 +164,11 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        # Take the write lock up front and wait for it, so concurrent requests queue
+        # instead of failing with "database is locked".
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
+        # Tests use a file database so threaded tests get real, separate connections.
+        "TEST": {"NAME": BASE_DIR / "test_db.sqlite3"},
     }
 }
 
@@ -273,6 +278,15 @@ GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
 SAFEHER_RISK_ALERT_THRESHOLD = 70
 SAFEHER_VOICE_KEYWORDS = ["help", "save me", "emergency", "danger", "sos", "bachao", "madad"]
 SAFEHER_MAX_LOCATION_HISTORY = 500
+
+# -- Location data retention -------------------------------------------------------
+# A tracking snapshot older than STALE_SECONDS is reported as stale (last known
+# location, not live). Snapshots older than RETENTION_HOURS are ignored and purged.
+# Stored location logs and risk analyses are purged after LOCATION_RETENTION_DAYS.
+# Run `python manage.py purge_location_data` regularly (start.sh runs it on boot).
+SAFEHER_TRACKING_STALE_SECONDS = int(os.getenv("SAFEHER_TRACKING_STALE_SECONDS", "120"))
+SAFEHER_TRACKING_RETENTION_HOURS = int(os.getenv("SAFEHER_TRACKING_RETENTION_HOURS", "24"))
+SAFEHER_LOCATION_RETENTION_DAYS = int(os.getenv("SAFEHER_LOCATION_RETENTION_DAYS", "30"))
 
 # Mumbai-focused safe zones (fallback when Google Places API is unavailable)
 SAFEHER_SAFE_ZONES = [

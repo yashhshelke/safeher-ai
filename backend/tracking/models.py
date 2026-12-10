@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class LocationLog(models.Model):
@@ -59,3 +60,21 @@ class RiskAnalysis(models.Model):
 
     def __str__(self):
         return f"[{self.analyzed_at:%H:%M}] {self.risk_level} - score {self.risk_score}"
+
+
+class TrackingState(models.Model):
+    """Latest tracking snapshot for one user, shared by every backend worker."""
+
+    user = models.OneToOneField(
+        "accounts.User", on_delete=models.CASCADE, related_name="tracking_state"
+    )
+    state = models.JSONField(default=dict)
+    # Incremented on every write, so concurrent updates are visible and testable.
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = "safeher_tracking_state"
+
+    def __str__(self):
+        return f"TrackingState(user={self.user_id}, v{self.version})"
