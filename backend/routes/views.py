@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from datetime import datetime, timezone
 
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
@@ -17,6 +19,8 @@ from tracking.google_maps import (
 
 
 from safeher_ai.throttling import MapsUserThrottle
+
+logger = logging.getLogger(__name__)
 
 @api_view(["POST"])
 @throttle_classes([MapsUserThrottle])
@@ -44,7 +48,7 @@ def safest_route(request):
         )
 
     try:
-        routes = recommend_safe_routes(
+        params = dict(
             origin_lat=float(origin.get("latitude", 0)),
             origin_lng=float(origin.get("longitude", 0)),
             dest_lat=float(dest.get("latitude", 0)),
@@ -54,8 +58,19 @@ def safest_route(request):
             origin_label=str(origin.get("label", "Origin")),
             dest_label=str(dest.get("label", "Destination")),
         )
-    except Exception as exc:
-        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    except (TypeError, ValueError):
+        return Response(
+            {"error": "origin, destination and hourOfDay must be numbers."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    try:
+        routes = recommend_safe_routes(**params)
+    except Exception:  # noqa: BLE001 - never echo internals (upstream URLs carry the API key)
+        logger.exception("Safe route recommendation failed")
+        return Response(
+            {"error": "Route recommendation is temporarily unavailable."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
 
     # Serialize waypoints
     serialised = []
