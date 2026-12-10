@@ -9,6 +9,10 @@ services:
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://safeher-ai-five.vercel.app
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: PYTHONIOENCODING

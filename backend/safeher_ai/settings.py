@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from datetime import timedelta
 
@@ -14,9 +15,77 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-secret-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["*"]
+
+
+def _env_list(name):
+    """Return a comma-separated environment variable as a list of non-empty strings."""
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# Render sets RENDER=true on every hosted service. Debug mode there would expose
+# settings and tracebacks, so refuse to start instead of running unsafely.
+if DEBUG and os.getenv("RENDER"):
+    raise ImproperlyConfigured("DJANGO_DEBUG must be 0 on a hosted (Render) service.")
+
+# -- Secret key ----------------------------------------------------------------
+# The development fallback is never used when DJANGO_DEBUG=0.
+_DEV_SECRET_KEY = "unsafe-development-secret-key"
+_MIN_SECRET_KEY_LENGTH = 32
+_MIN_SECRET_KEY_UNIQUE_CHARS = 12
+
+
+def _is_weak_secret_key(key):
+    """Cheap sanity checks that catch placeholders and obviously repetitive keys.
+
+    Passing them does not prove a key is strong. Generate keys with a CSPRNG,
+    for example `python -c "import secrets; print(secrets.token_urlsafe(50))"`.
+    """
+    return (
+        key == _DEV_SECRET_KEY
+        or key.startswith("django-insecure-")
+        or len(key) < _MIN_SECRET_KEY_LENGTH
+        or len(set(key)) < _MIN_SECRET_KEY_UNIQUE_CHARS
+    )
+
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if DEBUG:
+    SECRET_KEY = SECRET_KEY or _DEV_SECRET_KEY
+elif _is_weak_secret_key(SECRET_KEY):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is missing or weak. When DJANGO_DEBUG=0 it must be a "
+        "randomly generated value (see README: Generating a secret key)."
+    )
+
+# -- Hosts and CORS ------------------------------------------------------------
+# Production: set DJANGO_ALLOWED_HOSTS and CORS_ALLOWED_ORIGINS (comma-separated).
+# Render exposes the service hostname as RENDER_EXTERNAL_HOSTNAME.
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS")
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS")
+if DEBUG:
+    ALLOWED_HOSTS += ["localhost", "127.0.0.1", "[::1]"]
+    CORS_ALLOWED_ORIGINS += [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+else:
+    _missing = [
+        name
+        for name, value in (
+            ("DJANGO_ALLOWED_HOSTS", ALLOWED_HOSTS),
+            ("CORS_ALLOWED_ORIGINS", CORS_ALLOWED_ORIGINS),
+        )
+        if not value
+    ]
+    if _missing:
+        raise ImproperlyConfigured(
+            "Required when DJANGO_DEBUG=0: " + ", ".join(_missing) + "."
+        )
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -108,7 +177,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
-CORS_ALLOW_ALL_ORIGINS = True
 
 # -- REST Framework ------------------------------------------------------------
 REST_FRAMEWORK = {
