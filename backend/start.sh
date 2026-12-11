@@ -10,4 +10,5 @@ echo "Purging expired location data..."
 python manage.py purge_location_data
 
 echo "Starting Gunicorn server..."
-gunicorn safeher_ai.wsgi:application --bind 0.0.0.0:$PORT
+# --preload loads the app (and trains the risk model) once before forking workers.
+gunicorn safeher_ai.wsgi:application --preload --bind 0.0.0.0:$PORT
