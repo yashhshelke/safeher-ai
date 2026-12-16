@@ -309,6 +309,10 @@ All values are secrets or deployment-specific. Never commit them.
 | `DJANGO_DEBUG` | backend | No | `1` (default) enables debug mode; `0` for production. |
 | `DJANGO_ALLOWED_HOSTS` | backend | Yes in production, except on Render | Comma-separated hostnames Django may serve. On Render, `RENDER_EXTERNAL_HOSTNAME` is added automatically. Local hosts are allowed only when `DJANGO_DEBUG=1`. |
 | `CORS_ALLOWED_ORIGINS` | backend | Yes for a separately hosted frontend | Comma-separated frontend origins, for example `https://app.example.com`. Local Vite origins are allowed only when `DJANGO_DEBUG=1`. |
+| `DJANGO_SECURE_SSL_REDIRECT` | backend | No | Redirect HTTP to HTTPS when `DJANGO_DEBUG=0`. Default `1`. Set `0` only if a proxy already redirects and health checks fail. |
+| `DJANGO_SECURE_HSTS_SECONDS` | backend | No | HSTS max-age when `DJANGO_DEBUG=0`. Default `3600`. Raise it (for example `31536000`) once HTTPS works everywhere, because browsers cache it. |
+| `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_SECURE_HSTS_PRELOAD` | backend | No | Set to `1` only if you own the whole domain. Default `0`. |
+| `DJANGO_BEHIND_PROXY` | backend | No | Set to `1` when a trusted reverse proxy terminates TLS and sets `X-Forwarded-Proto`. Render is detected automatically. |
 | `DATABASE_URL` | backend | No | PostgreSQL connection URL. SQLite is used when unset. |
 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | backend | No | SMTP settings for alert emails. Console output is used without SMTP credentials. |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | backend | No | Optional Resend email delivery, read in `backend/alerts/services.py`. |

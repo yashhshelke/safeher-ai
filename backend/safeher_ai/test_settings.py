@@ -19,7 +19,10 @@ PROBE = (
     "import json, django.conf as c;"
     "import safeher_ai.settings as s;"
     "print(json.dumps({'hosts': s.ALLOWED_HOSTS, 'cors': s.CORS_ALLOWED_ORIGINS,"
-    " 'allow_all': getattr(s, 'CORS_ALLOW_ALL_ORIGINS', False), 'key': s.SECRET_KEY}))"
+    " 'allow_all': getattr(s, 'CORS_ALLOW_ALL_ORIGINS', False), 'key': s.SECRET_KEY,"
+    " 'redirect': getattr(s, 'SECURE_SSL_REDIRECT', False), 'session_secure': getattr(s, 'SESSION_COOKIE_SECURE', False),"
+    " 'csrf_secure': getattr(s, 'CSRF_COOKIE_SECURE', False), 'hsts': getattr(s, 'SECURE_HSTS_SECONDS', 0),"
+    " 'proxy': getattr(s, 'SECURE_PROXY_SSL_HEADER', None), 'silenced': getattr(s, 'SILENCED_SYSTEM_CHECKS', [])}))"
 )
 
 
@@ -118,3 +121,36 @@ class HostsAndCorsTests(SimpleTestCase):
             data["hosts"], ["api.example.com", "other.example.com", "svc.onrender.com"]
         )
         self.assertEqual(data["cors"], ["https://app.example.com"])
+
+class HttpsSettingsTests(SimpleTestCase):
+    def prod(self, **extra):
+        return load_settings(**{**PROD, "DJANGO_SECRET_KEY": GOOD_KEY, **extra})[1]
+
+    def test_production_enforces_https_and_secure_cookies(self):
+        data = self.prod()
+        self.assertTrue(data["redirect"])
+        self.assertTrue(data["session_secure"])
+        self.assertTrue(data["csrf_secure"])
+        self.assertEqual(data["hsts"], 3600)
+
+    def test_development_is_not_forced_onto_https(self):
+        _, data, _ = load_settings(DJANGO_DEBUG="1")
+        self.assertFalse(data["redirect"])
+        self.assertFalse(data["session_secure"])
+        self.assertFalse(data["csrf_secure"])
+        self.assertEqual(data["hsts"], 0)
+
+    def test_proxy_header_is_only_trusted_on_a_known_proxy(self):
+        self.assertIsNone(self.prod()["proxy"])
+        self.assertEqual(self.prod(RENDER="true")["proxy"], ["HTTP_X_FORWARDED_PROTO", "https"])
+        self.assertEqual(self.prod(DJANGO_BEHIND_PROXY="1")["proxy"], ["HTTP_X_FORWARDED_PROTO", "https"])
+
+    def test_https_options_can_be_overridden(self):
+        data = self.prod(DJANGO_SECURE_SSL_REDIRECT="0", DJANGO_SECURE_HSTS_SECONDS="31536000")
+        self.assertFalse(data["redirect"])
+        self.assertEqual(data["hsts"], 31536000)
+
+    def test_only_the_two_documented_hsts_checks_are_silenced(self):
+        self.assertEqual(sorted(self.prod()["silenced"]), ["security.W005", "security.W021"])
+        opted_in = self.prod(DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS="1", DJANGO_SECURE_HSTS_PRELOAD="1")
+        self.assertEqual(opted_in["silenced"], [])
