@@ -94,6 +94,11 @@ export function GoogleTrackingMap() {
   const [routingTo, setRoutingTo] = useState<string | null>(null);
 
   const center = { lat: location.latitude, lng: location.longitude };
+  // Latest values for effects that must only re-run when the alert state changes.
+  const latestRef = useRef({ center, riskScore });
+  useEffect(() => {
+    latestRef.current = { center, riskScore };
+  });
   const accent = alertTriggered ? "#ef4444" : "#a4e3be";
 
   // ── Init map once ─────────────────────────────────────────────────────
@@ -199,7 +204,9 @@ export function GoogleTrackingMap() {
   useEffect(() => {
     if (!mapReady) return;
 
-    const newPos = new google.maps.LatLng(center.lat, center.lng);
+    const lat = location.latitude;
+    const lng = location.longitude;
+    const newPos = new google.maps.LatLng(lat, lng);
     const color = alertTriggered ? "#ef4444" : "#a4e3be";
 
     // Move user marker
@@ -217,15 +224,15 @@ export function GoogleTrackingMap() {
     // Extend trail (keep last 30 points)
     const prev = trailPointsRef.current;
     const last = prev[prev.length - 1];
-    if (!last || last.lat !== center.lat || last.lng !== center.lng) {
-      trailPointsRef.current = [...prev, center].slice(-30);
+    if (!last || last.lat !== lat || last.lng !== lng) {
+      trailPointsRef.current = [...prev, { lat, lng }].slice(-30);
       trailRef.current?.setPath(trailPointsRef.current);
       trailRef.current?.setOptions({ strokeColor: color });
     }
 
     // Pan map smoothly
     mapRef.current?.panTo(newPos);
-  }, [center.lat, center.lng, alertTriggered, mapReady]);
+  }, [location.latitude, location.longitude, alertTriggered, mapReady]);
 
   // ── Route to a safe place using Google Directions ─────────────────────
   const routeToPlace = useCallback(
@@ -546,11 +553,12 @@ export function GoogleTrackingMap() {
   useEffect(() => {
     if (!mapReady) return;
     if (alertTriggered) {
+      const sosPosition = latestRef.current.center;
       if (sosMarkerRef.current) {
-        sosMarkerRef.current.setPosition(center);
+        sosMarkerRef.current.setPosition(sosPosition);
       } else {
         sosMarkerRef.current = new google.maps.Marker({
-          position: center,
+          position: sosPosition,
           map: mapRef.current!,
           title: "SOS Location",
           icon: {
@@ -568,7 +576,7 @@ export function GoogleTrackingMap() {
           infoWindowRef.current?.setContent(
             `<div style="color:#111;font-size:13px;padding:4px 2px;">
               <strong>⚠️ High Risk Alert</strong><br/>
-              Risk Score: ${riskScore}<br/>
+              Risk Score: ${latestRef.current.riskScore}<br/>
               <span style="color:#c00">SOS location recorded</span>
              </div>`,
           );
